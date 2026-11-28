@@ -9,6 +9,7 @@ import Host from './pages/Host.jsx';
 import Join from './pages/Join.jsx';
 import ModelTesting from './pages/ModelTesting.jsx';
 import Invite from './pages/Invite.jsx';
+import Room from './pages/Room.jsx';
 
 export default function App() {
   return (
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/sound-control" element={<SoundControl />} />
         <Route path="/host" element={<Host />} />
         <Route path="/join" element={<Join />} />
+        <Route path="/room/:code" element={<Room />} />
         <Route path="/model-testing" element={<ModelTesting />} />
         <Route path="/invite" element={<Invite />} />
       </Routes>

@@ -60,10 +60,13 @@ export default function CreateRoom() {
     if (!canCreate) return;
     const newParty = { name: partyName.trim(), vibe, mode, maxPhones };
     try {
-      const room = await api('/rooms', { method: 'POST' });
-      alert(`Party "${newParty.name}" is ready! Room code: ${room.code}`);
-      navigate("/invite", { state: { room: { code: room.code, name: newParty.name, genre: newParty.vibe, mode: newParty.mode } } });    }
-    catch (error) {
+      // The backend makes the room and answers with its code and the host's key.
+      const room = await api('/rooms', { method: 'POST', body: newParty });
+      // Keep the key: it is what lets this browser (and only it) control the room.
+      localStorage.setItem(`host:${room.code}`, room.hostToken);
+      localStorage.setItem('host:latest', room.code);
+      navigate(`/room/${room.code}`);
+    } catch (error) {
       alert(`Room couldn't be created :( Error: ${error.message}`);
     }
   }
