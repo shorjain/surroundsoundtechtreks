@@ -1,5 +1,5 @@
 import InviteTab from "./components/InviteTab";
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Home from './pages/Home.jsx';
 import Login from './pages/Login.jsx';
 import AdminSpace from './pages/AdminSpace.jsx';
@@ -14,7 +14,6 @@ import Room from './pages/Room.jsx';
 export default function App() {
   return (
     <BrowserRouter>
-      <nav><Link to="/host">Host</Link> | <Link to="/join">Join</Link> | <Link to="/model-testing">Model testing</Link></nav>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
