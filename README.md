@@ -1,16 +1,31 @@
 # SurroundSound
 A web app that aims to turn phones in one room into a synchronized speaker system with a shared device map.
 
-**Current status:** proof of concept for synced playback. Placeholder pages, no styling:
-- `/host` creates a room code, lists devices (online, clock offset, sync accuracy), uploads a track,
-  plays it or a test click track on every phone, and mixes each phone (volume, mute, left/right/both).
-- `/join` is the phone: type the code, tap to enable sound. It keeps its clock synced to the server
-  and starts the host's track at the same server time as every other phone.
+**Current status:** working synced playback and calibration. Two kinds of screen:
+- **Phones** (`/` → `/join`): party code, nickname, then a lobby. They play the host's music in sync,
+  each on its side of the room, show their live waveform, their read-only mixer strip and a minimap.
+- **Host console** (a computer): `/login` → `/admin` → `/create` → `/room/CODE`, one screen: the room
+  map in the middle and four corners that open over it on hover (`frontend/src/pages/Console.jsx`):
+  - **Join**: code, QR and whether the link is https.
+  - **Phones**: who is on the map and who isn't (and why), with each phone's mixer strip.
+  - **Sound**: a browser tab (for example Spotify), a file, or test clicks; press play. Tab capture
+    needs desktop Chrome or Edge.
+  - **Calibrate**: every phone beeps in turn while all of them record, with the music turned down,
+    not off. Phones upload those few seconds; the backend finds the beeps with the trained beep
+    finder from phone-ranging (`backend/app/services/beeps.py`, `backend/app/models_ml/beepnet.onnx`)
+    and turns the timings into a map (`backend/phone_ranging`). Mapped phones get their left/right
+    share from where they are; turn or mirror the map to match the room.
+  Open the host at **http://127.0.0.1:5173** (Spotify refuses `localhost`). Phone mics only work on
+  https: when `cloudflared` is installed (`winget install Cloudflare.cloudflared`), `npm run dev`
+  opens a free Cloudflare tunnel by itself and the QR code uses it (`TUNNEL=off` skips it). Without
+  it the QR code points at this computer's Wi-Fi address. Run one backend process: live audio is
+  relayed from its memory.
+  Spotify's developer policy does not allow playing one stream to several listeners, so keep
+  Spotify to private demos; uploaded files are the alternative.
 - `/model-testing` shows how the beep-finder model was tested (`model-testing/build_report.py`).
 
 Routes are in `backend/app/routes/rooms.py`. Without `MONGODB_URI` the backend uses an in-memory
 database. Backend tests: `pip install -r requirements-dev.txt`, then `pytest` in `backend/`.
-Calibration is future work.
 
 ## Repository layout
 ```text
@@ -67,7 +82,7 @@ Health check: http://localhost:8000/api/health.
 The app runs without MongoDB; the health endpoint checks application liveness only.
 
 ## Environment variables
-- frontend/.env: VITE_API_URL is the browser-visible API URL. VITE_ values are public; never put secrets there.
+- frontend/.env: VITE_API_URL is the browser-visible API URL (empty in development). VITE_ values are public; never put secrets there.
 - backend/.env: CORS_ORIGINS is a JSON array of allowed frontend origins.
 - MONGODB_URI is a private connection string; MONGODB_DB selects the database.
 Use a dedicated MongoDB database user and configure network access for the deployment.
