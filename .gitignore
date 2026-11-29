@@ -21,3 +21,5 @@ ml/checkpoints/*
 # OS/editor
 .DS_Store
 .idea/
+# Calibration recordings (room audio)
+backend/data/
