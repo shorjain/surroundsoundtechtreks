@@ -31,8 +31,18 @@ ONLINE_MS = 5000       # a device that has not pinged for this long shows as off
 def now_ms():
     return time.time() * 1000
 
-def get_room(code, host_token=None):
+def find_room(code):
+    """A room with defaults for fields it was saved without (rooms from older versions)."""
     room = get_database().rooms.find_one({"_id": code})
+    if room:
+        room = {"playback": None, "trackName": None, "calibration": None, "placements": {}} | room
+        room["party"] = NewRoom().model_dump() | room.get("party", {})
+        room["mix"] = RoomMix().model_dump() | room.get("mix", {})
+        room["view"] = View().model_dump() | room.get("view", {})
+    return room
+
+def get_room(code, host_token=None):
+    room = find_room(code)
     if not room:
         raise HTTPException(404, "No room with that code")
     if host_token is not None and not secrets.compare_digest(host_token, room["hostToken"]):
@@ -43,13 +53,13 @@ _solving = Lock()
 
 def music_during(code):
     """What was playing while the phones beeped (phones turn it down to 30%), for the field data."""
-    playback = get_database().rooms.find_one({"_id": code})["playback"]
+    playback = find_room(code)["playback"]
     return {"track": playback["track"], "ducked": 0.3} if playback else None
 
 def finish_calibration(code, force=False):
     """Solve once every phone has reported, or once the deadline has passed."""
     with _solving:
-        room = get_database().rooms.find_one({"_id": code})
+        room = find_room(code)
         cal = room.get("calibration")
         if not cal or cal["status"] != "listening":
             return room
@@ -62,7 +72,7 @@ def finish_calibration(code, force=False):
             change["placements"] = result["placements"]  # a new map replaces the old: new coordinates
             change["timing"] = result.get("timing") or {}  # each phone's measured playback error
         get_database().rooms.update_one({"_id": code}, {"$set": change})
-        return get_database().rooms.find_one({"_id": code})
+        return find_room(code)
 
 def room_state(room):
     room = finish_calibration(room["_id"])
@@ -155,7 +165,7 @@ def server_time():
 def create_room(body: NewRoom | None = None):
     party = (body or NewRoom()).model_dump()
     code = f"{secrets.randbelow(10**6):06d}"
-    while get_database().rooms.find_one({"_id": code}):
+    while find_room(code):
         code = f"{secrets.randbelow(10**6):06d}"
     room = {"_id": code, "hostToken": secrets.token_urlsafe(16), "playback": None, "party": party,
             "mix": RoomMix().model_dump(), "trackName": None,
